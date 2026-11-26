@@ -1,0 +1,39 @@
+Package: semml
+Title: Machine-Learning-Based Classification of CFA Misspecification
+Version: 0.1.0
+Authors@R: c(
+    person("Melanie Viola", "Partsch", , "semml@mevipa.simplelogin.com", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0002-0216-0492")),
+    person("David", "Goretzko", role = "ctb",
+           comment = c(ORCID = "0000-0002-2730-6347"))
+    )
+Description: Machine-learning-based tools for evaluating confirmatory factor 
+    analysis (CFA) models fitted with 'lavaan'.
+    The functions extract features from the data and the fitted
+    model and pass them to pre-trained machine learning models to detect 
+    and classify misspecifications of the measurement model. The method
+    is described in Partsch and Goretzko (2026)
+    <doi:10.31234/osf.io/84ftk_v3>. The pre-trained models are downloaded the first time they are needed and
+    stored in the user's cache directory.
+License: GPL (>= 3)
+URL: https://github.com/Mevipa/semml
+BugReports: https://github.com/Mevipa/semml/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.0.0)
+Imports:
+    ineq,
+    lavaan (>= 0.6-13),
+    psych (>= 2.3.12),
+    stats,
+    tools,
+    utils,
+    xgboost
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

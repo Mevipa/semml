@@ -1,0 +1,262 @@
+---
+title: "Get started with semml"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with semml}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- semml.Rmd is generated from semml.Rmd.orig: edit semml.Rmd.orig and
+     re-create semml.Rmd with vignettes/precompile.R. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+pct <- function(x) sprintf("%.2f%%", 100 * x)
+```
+
+semml evaluates multifactorial confirmatory factor analysis (CFA) measurement models with the
+machine learning (ML) pipeline of Partsch and Goretzko (2026). In one call,
+`pipe()` fits the measurement model with lavaan (Rosseel, 2012), extracts 173
+features from the data and the fitted model, and uses pre-trained 'xgboost'
+models to predict whether the model is correctly specified or whether it
+neglects a factor, cross-loadings, factor correlations, or residual correlations. If neglected cross-loadings or residual correlations are the most likely misspecification,
+it also predicts how many of them are neglected.
+
+This vignette applies the ML pipeline to two examples: the Holzinger and
+Swineford (1939) data that come with lavaan, and character strength data from
+Partsch et al. (2024). The first time `pipe()` needs the ML models, it downloads them from OSF (about 200 MB) and stores them on your computer (see `?download_ml_models`).
+
+```{r setup}
+library(semml)
+library(lavaan)
+```
+
+## Example 1: Holzinger and Swineford (1939)
+
+### Data and model
+
+The data set `HolzingerSwineford1939` contains mental ability test scores of
+seventh- and eighth-grade children from two schools (Pasteur and Grant-White).
+The version in lavaan includes 9 of the original 26 tests (see
+`?HolzingerSwineford1939`). As in the
+[CFA tutorial of lavaan](https://lavaan.ugent.be/tutorial/cfa.html), we
+evaluate the three-factor model that is often proposed for these nine
+variables:
+
+- a *visual* factor measured by `x1`, `x2` and `x3`,
+- a *textual* factor measured by `x4`, `x5` and `x6`, and
+- a *speed* factor measured by `x7`, `x8` and `x9`.
+
+In lavaan, this model is specified and fitted as follows:
+
+```{r hs-lavaan}
+HS.model <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+"
+fit <- cfa(HS.model, data = HolzingerSwineford1939)
+fitMeasures(fit, c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "srmr"))
+```
+
+`summary(fit, fit.measures = TRUE)` shows the complete output. The fit
+indices tell us how well the model fits the data, but not where the misfit, if any,
+potentially comes from. This is where the ML pipeline comes in.
+
+### The ML pipeline
+
+For `pipe()`, list the items of each factor in `factors`. `pipe()` builds the
+same model as above and labels the factors `fac1`, `fac2`, ... in the order of
+`factors`, so `fac1` is the visual, `fac2` the textual, and `fac3` the speed
+factor. `build_cfa_model()` shows the model syntax that `pipe()` uses:
+
+```{r hs-model}
+hs_factors <- list(c("x1", "x2", "x3"), c("x4", "x5", "x6"), c("x7", "x8", "x9"))
+cat(build_cfa_model(hs_factors))
+```
+
+As in lavaan, the factors are correlated by default. The commented lines would
+fix factor correlations to zero if you uncommented them. To evaluate an
+adjusted model, copy this syntax, adjust it while keeping the factor and item
+names, and pass it to the `cfa_model` argument of `pipe()` (as in Step 2 of
+Example 2 below).
+
+```{r hs-pipe}
+hs_result <- pipe(HolzingerSwineford1939, factors = hs_factors)
+hs_result
+```
+
+```{r hs-numbers, include = FALSE}
+hs_misspec <- hs_result$prediction$misspec
+hs_nrc <- hs_result$prediction$nrc
+hs_nrc_top <- names(which.max(hs_nrc))
+```
+
+The ML pipeline predicts with a probability of
+`r pct(hs_misspec[["residual_correlations"]])` that the model neglects one or
+more residual correlations. Because this is the most likely misspecification,
+`pipe()` also predicts how many residual correlations are neglected: most
+likely `r hs_nrc_top` (`r pct(hs_nrc[[hs_nrc_top]])`). Which residual
+correlations these are, the ML pipeline does not tell. Modification indices,
+e.g. `modindices(hs_result$fit, sort. = TRUE)`, can help to find them.
+
+Besides the predictions (`hs_result$prediction`), the result contains the 173
+features (`hs_result$features`), the fitted lavaan model (`hs_result$fit`), the
+data used to fit it (`hs_result$data`), and the model syntax
+(`hs_result$cfa_model`).
+
+## Example 2: Character strengths
+
+### Data
+
+Partsch et al. (2024) developed three core strength scales that measure the
+global character traits Positivity, Dependability, and Mastery with six
+balanced-keyed items each, answered on a 5-point response scale. As in the
+illustration of Partsch and Goretzko (2026), we use their German validation
+sample (second data collection). The data are available on OSF
+(<https://osf.io/pdntc/>):
+
+```{r via-data}
+via_file <- tempfile(fileext = ".Rda")
+download.file("https://osf.io/download/bc2mj/?version=1", via_file,
+              mode = "wb", quiet = TRUE)
+load(via_file)  # creates the data frame `via`
+via_de <- via[via$COUNTRY == 1 & via$STUDY == 3, ]  # German validation sample
+nrow(via_de)
+```
+
+These are the items of the three scales, and the nine negatively keyed items
+that `pipe()` reverse-codes (as `6 - x`, because `max_value = 5`):
+
+```{r via-factors}
+via_factors <- list(
+  c("for4", "zes3", "hop3", "cap2", "cap4", "gra4"),  # fac1: Positivity
+  c("pru4", "mod4", "int3", "equ2", "equ3", "kin1"),  # fac2: Dependability
+  c("jud4", "ori3", "per2", "val2", "lea1", "soc2")   # fac3: Mastery
+)
+via_recode <- c("for4", "cap4", "gra4", "int3", "equ2", "kin1", "val2", "lea1", "soc2")
+```
+
+### Step 1: The correlated three-factor model
+
+```{r via-default}
+via_default <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5)
+via_default
+fitMeasures(via_default$fit, c("cfi", "tli", "rmsea", "srmr"))
+```
+
+The model fits the data poorly, and the ML pipeline predicts with a
+probability of `r pct(via_default$prediction$misspec[["neglected_factor"]])`
+that it neglects a factor. A neglected factor is a severe misspecification,
+and modification indices do not reveal it: freeing parameters based on them
+would probably improve the fit without recovering the process that generated
+the data. With survey data, a likely candidate for the neglected factor is the acquiescent response style (ARS), the tendency to agree with items regardless of
+their content (Billiet & McClendon, 2000).
+
+### Step 2: Adding an ARS factor
+
+Following Billiet and McClendon (2000) and Partsch et al. (2024), we add an
+ARS factor that loads on all items, with loadings fixed to 1 for positively
+and -1 for negatively keyed items (after reverse-coding), and that is
+uncorrelated with the three substantive factors. Method factors like this one
+may be added to `cfa_model` to extract the method variance, but must not be named like the substantive factors (`fac1`, `fac2`, ...). The ML pipeline then evaluates the substantive part of the model only.
+
+```{r via-ars}
+ars_model <- "
+  fac1 =~ for4 + zes3 + hop3 + cap2 + cap4 + gra4
+  fac2 =~ pru4 + mod4 + int3 + equ2 + equ3 + kin1
+  fac3 =~ jud4 + ori3 + per2 + val2 + lea1 + soc2
+  ARS =~ (-1)*for4 + 1*zes3 + 1*hop3 + 1*cap2 + (-1)*cap4 + (-1)*gra4 +
+         1*pru4 + 1*mod4 + (-1)*int3 + (-1)*equ2 + 1*equ3 + (-1)*kin1 +
+         1*jud4 + 1*ori3 + 1*per2 + (-1)*val2 + (-1)*lea1 + (-1)*soc2
+  ARS ~~ 0*fac1 + 0*fac2 + 0*fac3
+"
+via_ars <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5,
+                cfa_model = ars_model)
+via_ars
+fitMeasures(via_ars$fit, c("cfi", "tli", "rmsea", "srmr"))
+```
+
+```{r via-ars-numbers, include = FALSE}
+ars_misspec <- via_ars$prediction$misspec
+ars_ncl <- via_ars$prediction$ncl
+ars_ncl_top <- names(which.max(ars_ncl))
+```
+
+The fit improves considerably. The ML pipeline now predicts with a probability
+of `r pct(ars_misspec[["cross_loadings"]])` that the model neglects one or
+more cross-loadings, most likely `r ars_ncl_top`
+(`r pct(ars_ncl[[ars_ncl_top]])`).
+
+### Step 3: Locating the cross-loadings
+
+The ML pipeline predicts the type and number of neglected parameters, but not
+which ones they are. The modification indices show which restricted
+parameters would improve the fit most if they were freed:
+
+```{r via-mi}
+mi <- modindices(via_ars$fit, sort. = TRUE, maximum.number = 5)
+mi[, c("lhs", "op", "rhs", "mi", "epc", "sepc.all")]
+```
+
+In line with the ML pipeline, the largest modification indices are dominated
+by cross-loadings, although they also include residual correlations (the
+misfit may stem from a mix of misspecifications, which the ML pipeline cannot
+detect). The two largest cross-loadings are those of `hop3` on `fac3`
+(Mastery) and of `equ3` on `fac1` (Positivity).
+
+### Step 4: Adding the two largest cross-loadings
+
+`pipe()` should not be used to iteratively free model parameters and re-evaluate the
+model fit (see `?build_cfa_model`), so we fit the model with the two cross-loadings directly with lavaan. `via_ars$data` contains the data that `pipe()` used, with the
+negatively keyed items reverse-coded:
+
+```{r via-cl}
+cl_model <- paste(ars_model, "
+  fac3 =~ hop3
+  fac1 =~ equ3
+")
+cl_fit <- cfa(cl_model, data = via_ars$data, missing = "ML")
+fitMeasures(cl_fit, c("cfi", "tli", "rmsea", "srmr"))
+
+std <- standardizedSolution(cl_fit)
+std[std$op == "=~" & paste(std$lhs, std$rhs) %in% c("fac3 hop3", "fac1 equ3"),
+    c("lhs", "op", "rhs", "est.std", "pvalue")]
+```
+
+Both cross-loadings are small, and the fit improves only slightly. This suggests
+that the model with the ARS factor could be accepted as it is. If the same
+items keep cross-loading in other samples, however, they could be replaced or
+reworded so that they reflect their construct more distinctly (Partsch &
+Goretzko, 2026). In any case, such decisions should be guided by theory, not
+by the data alone.
+
+## References
+
+Billiet, J. B., & McClendon, M. J. (2000). Modeling acquiescence in
+measurement models for two balanced sets of items. *Structural Equation
+Modeling, 7*(4), 608–628. <https://doi.org/10.1207/S15328007SEM0704_5>
+
+Holzinger, K. J., & Swineford, F. (1939). *A study in factor analysis: The
+stability of a bi-factor solution* Supplementary Educational Monographs,
+No. 48. University of Chicago.
+
+Partsch, M. V., & Goretzko, D. (2026). *A machine learning pipeline to
+classify the type and severity of misspecifications in latent measurement
+models* [Preprint]. PsyArXiv. <https://doi.org/10.31234/osf.io/84ftk_v3>
+
+Partsch, M. V., Olaru, G., & Lechner, C. M. (2024). Measuring global character
+dimensions: An ant colony optimization approach toward three core strength
+scales. *Journal of Personality Assessment, 106*(5), 665–680.
+<https://doi.org/10.1080/00223891.2024.2309994>
+
+Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
+*Journal of Statistical Software, 48*(2), 1–36.
+<https://doi.org/10.18637/jss.v048.i02>
+
+## Package versions
+
+This vignette was computed with `r R.version.string`, semml
+`r packageVersion("semml")`, lavaan `r packageVersion("lavaan")`, psych
+`r packageVersion("psych")`, and xgboost `r packageVersion("xgboost")`.

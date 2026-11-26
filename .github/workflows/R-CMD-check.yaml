@@ -1,0 +1,73 @@
+# Runs R CMD check (including all tests) on Windows, macOS and Linux, with the
+# current, previous and development versions of R and the latest CRAN
+# packages: on every push and pull request, and every Monday, so that changes
+# in lavaan, psych or xgboost are noticed even when semml itself has not
+# changed. The ML models are downloaded first (and cached between runs), so
+# that the tests that compare predictions with the reference results run too.
+# Based on https://github.com/r-lib/actions/tree/v2/examples
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+name: R-CMD-check
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: macos-latest,   r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck, local::.
+          needs: check
+
+      # Keep the downloaded ML models in a fixed folder, cached between runs
+      - name: Set model cache folder
+        shell: bash
+        run: echo "R_USER_CACHE_DIR=${{ runner.temp }}/R-user-cache" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/R-user-cache
+          key: semml-models-${{ hashFiles('R/models.R') }}
+
+      - name: Download ML models
+        shell: Rscript {0}
+        run: semml::download_ml_models(ask = FALSE)
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'

@@ -1,0 +1,16 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^ML-model-.*\.json$
+^renv\.lock$
+^PACKAGE-GUIDE\.md$
+^data-raw$
+^\.github$
+^LICENSE\.md$
+^dev$
+^\.claude$
+^vignettes/semml\.Rmd\.orig$
+^vignettes/precompile\.R$
+^doc$
+^Meta$
+^cran-comments\.md$
+^semml-publication-checklist\.md$

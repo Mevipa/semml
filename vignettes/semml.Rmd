@@ -1,0 +1,380 @@
+---
+title: "Get started with semml"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with semml}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- semml.Rmd is generated from semml.Rmd.orig: edit semml.Rmd.orig and
+     re-create semml.Rmd with vignettes/precompile.R. -->
+
+
+
+semml evaluates multifactorial confirmatory factor analysis (CFA) measurement models with the
+machine learning (ML) pipeline of Partsch and Goretzko (2026). In one call,
+`pipe()` fits the measurement model with lavaan (Rosseel, 2012), extracts 173
+features from the data and the fitted model, and uses pre-trained 'xgboost'
+models to predict whether the model is correctly specified or whether it
+neglects a factor, cross-loadings, factor correlations, or residual correlations. If neglected cross-loadings or residual correlations are the most likely misspecification,
+it also predicts how many of them are neglected.
+
+This vignette applies the ML pipeline to two examples: the Holzinger and
+Swineford (1939) data that come with lavaan, and character strength data from
+Partsch et al. (2024). The first time `pipe()` needs the ML models, it downloads them from OSF (about 200 MB) and stores them on your computer (see `?download_ml_models`).
+
+
+``` r
+library(semml)
+library(lavaan)
+```
+
+## Example 1: Holzinger and Swineford (1939)
+
+### Data and model
+
+The data set `HolzingerSwineford1939` contains mental ability test scores of
+seventh- and eighth-grade children from two schools (Pasteur and Grant-White).
+The version in lavaan includes 9 of the original 26 tests (see
+`?HolzingerSwineford1939`). As in the
+[CFA tutorial of lavaan](https://lavaan.ugent.be/tutorial/cfa.html), we
+evaluate the three-factor model that is often proposed for these nine
+variables:
+
+- a *visual* factor measured by `x1`, `x2` and `x3`,
+- a *textual* factor measured by `x4`, `x5` and `x6`, and
+- a *speed* factor measured by `x7`, `x8` and `x9`.
+
+In lavaan, this model is specified and fitted as follows:
+
+
+``` r
+HS.model <- "
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+"
+fit <- cfa(HS.model, data = HolzingerSwineford1939)
+fitMeasures(fit, c("chisq", "df", "pvalue", "cfi", "tli", "rmsea", "srmr"))
+#>  chisq     df pvalue    cfi    tli  rmsea   srmr 
+#> 85.306 24.000  0.000  0.931  0.896  0.092  0.065
+```
+
+`summary(fit, fit.measures = TRUE)` shows the complete output. The fit
+indices tell us how well the model fits the data, but not where the misfit, if any,
+potentially comes from. This is where the ML pipeline comes in.
+
+### The ML pipeline
+
+For `pipe()`, list the items of each factor in `factors`. `pipe()` builds the
+same model as above and labels the factors `fac1`, `fac2`, ... in the order of
+`factors`, so `fac1` is the visual, `fac2` the textual, and `fac3` the speed
+factor. `build_cfa_model()` shows the model syntax that `pipe()` uses:
+
+
+``` r
+hs_factors <- list(c("x1", "x2", "x3"), c("x4", "x5", "x6"), c("x7", "x8", "x9"))
+cat(build_cfa_model(hs_factors))
+#> fac1 =~ x1 + x2 + x3
+#> fac2 =~ x4 + x5 + x6
+#> fac3 =~ x7 + x8 + x9
+#> # fac1 ~~ 0*fac2
+#> # fac1 ~~ 0*fac3
+#> # fac2 ~~ 0*fac3
+```
+
+As in lavaan, the factors are correlated by default. The commented lines would
+fix factor correlations to zero if you uncommented them. To evaluate an
+adjusted model, copy this syntax, adjust it while keeping the factor and item
+names, and pass it to the `cfa_model` argument of `pipe()` (as in Step 2 of
+Example 2 below).
+
+
+``` r
+hs_result <- pipe(HolzingerSwineford1939, factors = hs_factors)
+hs_result
+#> Your model is correctly specified with a probability of 0.01937%.
+#> Your model neglects one factor with a probability of 0.02798%.
+#> Your model neglects one or more cross-loadings with a probability of 0.87340%.
+#> Your model neglects one or more factor correlations with a probability of 0.00305%.
+#> Your model neglects one or more residual correlations with a probability of 99.07619%.
+#> 
+#> Your model is correctly specified with a probability of 11.52892%.
+#> Your model neglects 1 residual correlation with a probability of 5.70079%.
+#> Your model neglects 2 residual correlations with a probability of 10.31918%.
+#> Your model neglects 3 residual correlations with a probability of 71.09840%.
+#> Your model neglects 4 residual correlations with a probability of 1.33611%.
+#> Your model neglects 5 residual correlations with a probability of 0.00839%.
+#> Your model neglects 6 residual correlations with a probability of 0.00451%.
+#> Your model neglects 7 residual correlations with a probability of 0.00046%.
+#> Your model neglects 8 residual correlations with a probability of 0.00190%.
+#> Your model neglects 9 residual correlations with a probability of 0.00091%.
+#> Your model neglects 10 residual correlations with a probability of 0.00042%.
+#> 
+#> The ML pipeline suggests that your model neglects few residual correlations
+#> (most probably 3). This points to a rather mild misspecification in your model
+#> (especially in a model with many items and small neglected residual
+#> correlations). As a next step, we therefore recommend cross-validating this
+#> result with another model fit evaluation method. The Direct Discrepancy Dynamic
+#> Fit Index (DDDFI) cutoffs by McNeish and Wolf (2024), that can be obtained from
+#> the R package dynamic (Wolf & McNeish, 2022), also provide feedback on the
+#> amount or severity of misfit in the model. Additionally, you can localize and
+#> examine the size of the neglected residual correlations by means of
+#> modification indices (Whittaker, 2012) using the function
+#> lavaan::modindices(hs_result$fit, sort. = TRUE). If other methods corroborate
+#> that the misspecification is comparably mild, you might estimate these few
+#> residual correlations freely. Alternatively, if you deem them negligible, you
+#> may decide to accept your model without further adjustments.
+#> 
+#> Partsch and Goretzko (2026) includes a chapter on “Some Guidance in how to
+#> Implement the Feedback of the ML Pipeline” and an illustration thereof.
+#> Furthermore, the vignette of the semml package illustrates the measurement
+#> model revision based on different examples.
+```
+
+
+
+The ML pipeline predicts with a probability of
+99.08% that the model neglects one or
+more residual correlations. Because this is the most likely misspecification,
+`pipe()` also predicts how many residual correlations are neglected: most
+likely 3 (71.10%). Which residual
+correlations these are, the ML pipeline does not tell. Modification indices,
+e.g. `modindices(hs_result$fit, sort. = TRUE)`, can help to find them.
+
+Besides the predictions (`hs_result$prediction`), the result contains the 173
+features (`hs_result$features`), the fitted lavaan model (`hs_result$fit`), the
+data used to fit it (`hs_result$data`), and the model syntax
+(`hs_result$cfa_model`).
+
+## Example 2: Character strengths
+
+### Data
+
+Partsch et al. (2024) developed three core strength scales that measure the
+global character traits Positivity, Dependability, and Mastery with six
+balanced-keyed items each, answered on a 5-point response scale. As in the
+illustration of Partsch and Goretzko (2026), we use their German validation
+sample (second data collection). The data are available on OSF
+(<https://osf.io/pdntc/>):
+
+
+``` r
+via_file <- tempfile(fileext = ".Rda")
+download.file("https://osf.io/download/bc2mj/?version=1", via_file,
+              mode = "wb", quiet = TRUE)
+load(via_file)  # creates the data frame `via`
+via_de <- via[via$COUNTRY == 1 & via$STUDY == 3, ]  # German validation sample
+nrow(via_de)
+#> [1] 509
+```
+
+These are the items of the three scales, and the nine negatively keyed items
+that `pipe()` reverse-codes (as `6 - x`, because `max_value = 5`):
+
+
+``` r
+via_factors <- list(
+  c("for4", "zes3", "hop3", "cap2", "cap4", "gra4"),  # fac1: Positivity
+  c("pru4", "mod4", "int3", "equ2", "equ3", "kin1"),  # fac2: Dependability
+  c("jud4", "ori3", "per2", "val2", "lea1", "soc2")   # fac3: Mastery
+)
+via_recode <- c("for4", "cap4", "gra4", "int3", "equ2", "kin1", "val2", "lea1", "soc2")
+```
+
+### Step 1: The correlated three-factor model
+
+
+``` r
+via_default <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5)
+via_default
+#> Your model is correctly specified with a probability of 0.00007%.
+#> Your model neglects one factor with a probability of 99.99455%.
+#> Your model neglects one or more cross-loadings with a probability of 0.00078%.
+#> Your model neglects one or more factor correlations with a probability of 0.00003%.
+#> Your model neglects one or more residual correlations with a probability of 0.00457%.
+#> 
+#> The ML pipeline suggests that your model neglects one factor. Thus, your model
+#> is probably severely misspecified. Likely, the resulting misfit is reflected in
+#> the fit index values. You can extract them with the function
+#> lavaan::fitMeasures(via_default$fit, c("cfi", "tli", "rmsea", "srmr")).
+#> Furthermore, we recommend cross-validating this result by returning to the
+#> exploratory factor analysis (EFA) stage and determining the number of factors
+#> that should be retained (see Goretzko, 2025). The Empirical Kaiser Criterion
+#> (EKC; Braeken & van Assen, 2017) is readily available and can be printed using
+#> via_default$features$ekc. As a next step, you need to probe the causes of the
+#> neglected factor. If it is reasonable to assume that it is attributable to
+#> method variance, such as acquiescence response style (ARS) variance, a method
+#> factor can be included into the measurement model (e.g., Billiet & McClendon,
+#> 2000).
+#> 
+#> Partsch and Goretzko (2026) includes a chapter on “Some Guidance in how to
+#> Implement the Feedback of the ML Pipeline” and an illustration thereof.
+#> Furthermore, the vignette of the semml package illustrates the measurement
+#> model revision based on different examples.
+fitMeasures(via_default$fit, c("cfi", "tli", "rmsea", "srmr"))
+#>   cfi   tli rmsea  srmr 
+#> 0.730 0.687 0.081 0.074
+```
+
+The model fits the data poorly, and the ML pipeline predicts with a
+probability of 99.99%
+that it neglects a factor. A neglected factor is a severe misspecification,
+and modification indices do not reveal it: freeing parameters based on them
+would probably improve the fit without recovering the process that generated
+the data. With survey data, a likely candidate for the neglected factor is the acquiescent response style (ARS), the tendency to agree with items regardless of
+their content (Billiet & McClendon, 2000).
+
+### Step 2: Adding an ARS factor
+
+Following Billiet and McClendon (2000) and Partsch et al. (2024), we add an
+ARS factor that loads on all items, with loadings fixed to 1 for positively
+and -1 for negatively keyed items (after reverse-coding), and that is
+uncorrelated with the three substantive factors. Method factors like this one
+may be added to `cfa_model` to extract the method variance, but must not be named like the substantive factors (`fac1`, `fac2`, ...). The ML pipeline then evaluates the substantive part of the model only.
+
+
+``` r
+ars_model <- "
+  fac1 =~ for4 + zes3 + hop3 + cap2 + cap4 + gra4
+  fac2 =~ pru4 + mod4 + int3 + equ2 + equ3 + kin1
+  fac3 =~ jud4 + ori3 + per2 + val2 + lea1 + soc2
+  ARS =~ (-1)*for4 + 1*zes3 + 1*hop3 + 1*cap2 + (-1)*cap4 + (-1)*gra4 +
+         1*pru4 + 1*mod4 + (-1)*int3 + (-1)*equ2 + 1*equ3 + (-1)*kin1 +
+         1*jud4 + 1*ori3 + 1*per2 + (-1)*val2 + (-1)*lea1 + (-1)*soc2
+  ARS ~~ 0*fac1 + 0*fac2 + 0*fac3
+"
+via_ars <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5,
+                cfa_model = ars_model)
+via_ars
+#> Your model is correctly specified with a probability of 0.02492%.
+#> Your model neglects one factor with a probability of 0.32353%.
+#> Your model neglects one or more cross-loadings with a probability of 99.62836%.
+#> Your model neglects one or more factor correlations with a probability of 0.00040%.
+#> Your model neglects one or more residual correlations with a probability of 0.02279%.
+#> 
+#> Your model is correctly specified with a probability of 0.85721%.
+#> Your model neglects 1 cross-loading with a probability of 0.00652%.
+#> Your model neglects 2 cross-loadings with a probability of 99.04532%.
+#> Your model neglects 3 cross-loadings with a probability of 0.07908%.
+#> Your model neglects 4 cross-loadings with a probability of 0.00371%.
+#> Your model neglects 5 cross-loadings with a probability of 0.00493%.
+#> Your model neglects 6 cross-loadings with a probability of 0.00131%.
+#> Your model neglects 7 cross-loadings with a probability of 0.00191%.
+#> 
+#> The ML pipeline suggests that your model neglects few cross-loadings (most
+#> probably 2). This points to a rather mild misspecification in your model
+#> (especially in a relatively large model with small neglected cross-loadings).
+#> As a next step, we therefore recommend cross-validating this result with
+#> another model fit evaluation method. The Direct Discrepancy Dynamic Fit Index
+#> (DDDFI) cutoffs by McNeish and Wolf (2024), that can be obtained from the R
+#> package dynamic (Wolf & McNeish, 2022), also provide feedback on the amount or
+#> severity of misfit in the model. Additionally, you can localize and examine the
+#> size of the neglected cross-loadings by means of modification indices
+#> (Whittaker, 2012) using the function
+#> lavaan::modindices(via_ars$fit, sort. = TRUE). If other methods corroborate
+#> that the misspecification is mild, you might estimate these few cross-loadings
+#> freely. Alternatively, if you deem them negligible, you may decide to accept
+#> your model without further adjustments.
+#> 
+#> Partsch and Goretzko (2026) includes a chapter on “Some Guidance in how to
+#> Implement the Feedback of the ML Pipeline” and an illustration thereof.
+#> Furthermore, the vignette of the semml package illustrates the measurement
+#> model revision based on different examples.
+fitMeasures(via_ars$fit, c("cfi", "tli", "rmsea", "srmr"))
+#>   cfi   tli rmsea  srmr 
+#> 0.941 0.931 0.038 0.040
+```
+
+
+
+The fit improves considerably. The ML pipeline now predicts with a probability
+of 99.63% that the model neglects one or
+more cross-loadings, most likely 2
+(99.05%).
+
+### Step 3: Locating the cross-loadings
+
+The ML pipeline predicts the type and number of neglected parameters, but not
+which ones they are. The modification indices show which restricted
+parameters would improve the fit most if they were freed:
+
+
+``` r
+mi <- modindices(via_ars$fit, sort. = TRUE, maximum.number = 5)
+mi[, c("lhs", "op", "rhs", "mi", "epc", "sepc.all")]
+#>      lhs op  rhs     mi    epc sepc.all
+#> 113 fac3 =~ hop3 17.264  0.528    0.322
+#> 126 for4 ~~ cap4 12.891  0.166    0.183
+#> 91  fac1 =~ equ3  9.599  0.581    0.254
+#> 100 fac2 =~ zes3  9.420 -1.318   -0.234
+#> 132 for4 ~~ equ3  8.739  0.113    0.145
+```
+
+In line with the ML pipeline, the largest modification indices are dominated
+by cross-loadings, although they also include residual correlations (the
+misfit may stem from a mix of misspecifications, which the ML pipeline cannot
+detect). The two largest cross-loadings are those of `hop3` on `fac3`
+(Mastery) and of `equ3` on `fac1` (Positivity).
+
+### Step 4: Adding the two largest cross-loadings
+
+`pipe()` should not be used to iteratively free model parameters and re-evaluate the
+model fit (see `?build_cfa_model`), so we fit the model with the two cross-loadings directly with lavaan. `via_ars$data` contains the data that `pipe()` used, with the
+negatively keyed items reverse-coded:
+
+
+``` r
+cl_model <- paste(ars_model, "
+  fac3 =~ hop3
+  fac1 =~ equ3
+")
+cl_fit <- cfa(cl_model, data = via_ars$data, missing = "ML")
+fitMeasures(cl_fit, c("cfi", "tli", "rmsea", "srmr"))
+#>   cfi   tli rmsea  srmr 
+#> 0.956 0.948 0.033 0.038
+
+std <- standardizedSolution(cl_fit)
+std[std$op == "=~" & paste(std$lhs, std$rhs) %in% c("fac3 hop3", "fac1 equ3"),
+    c("lhs", "op", "rhs", "est.std", "pvalue")]
+#>     lhs op  rhs est.std pvalue
+#> 40 fac3 =~ hop3   0.281  0.000
+#> 41 fac1 =~ equ3   0.222  0.001
+```
+
+Both cross-loadings are small, and the fit improves only slightly. This suggests
+that the model with the ARS factor could be accepted as it is. If the same
+items keep cross-loading in other samples, however, they could be replaced or
+reworded so that they reflect their construct more distinctly (Partsch &
+Goretzko, 2026). In any case, such decisions should be guided by theory, not
+by the data alone.
+
+## References
+
+Billiet, J. B., & McClendon, M. J. (2000). Modeling acquiescence in
+measurement models for two balanced sets of items. *Structural Equation
+Modeling, 7*(4), 608–628. <https://doi.org/10.1207/S15328007SEM0704_5>
+
+Holzinger, K. J., & Swineford, F. (1939). *A study in factor analysis: The
+stability of a bi-factor solution* Supplementary Educational Monographs,
+No. 48. University of Chicago.
+
+Partsch, M. V., & Goretzko, D. (2026). *A machine learning pipeline to
+classify the type and severity of misspecifications in latent measurement
+models* [Preprint]. PsyArXiv. <https://doi.org/10.31234/osf.io/84ftk_v3>
+
+Partsch, M. V., Olaru, G., & Lechner, C. M. (2024). Measuring global character
+dimensions: An ant colony optimization approach toward three core strength
+scales. *Journal of Personality Assessment, 106*(5), 665–680.
+<https://doi.org/10.1080/00223891.2024.2309994>
+
+Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
+*Journal of Statistical Software, 48*(2), 1–36.
+<https://doi.org/10.18637/jss.v048.i02>
+
+## Package versions
+
+This vignette was computed with R version 4.6.2 (2026-10-29 ucrt), semml
+0.1.0, lavaan 0.7.3, psych
+2.6.9, and xgboost 3.2.1.1.

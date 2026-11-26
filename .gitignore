@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.claude/settings.local.json
+/doc/
+/Meta/
+vignettes/*.html
+vignettes/semml.R
+semml-publication-checklist.md

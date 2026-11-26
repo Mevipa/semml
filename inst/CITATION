@@ -1,0 +1,16 @@
+bibentry(
+  bibtype = "Misc",
+  header = "To cite semml in publications, please use:",
+  title = "A Machine Learning Pipeline to Classify the Type and Severity of Misspecifications in Latent Measurement Models",
+  author = c(person("Melanie Viola", "Partsch"), person("David", "Goretzko")),
+  year = "2026",
+  howpublished = "Preprint, PsyArXiv",
+  doi = "10.31234/osf.io/84ftk_v3",
+  url = "https://doi.org/10.31234/osf.io/84ftk_v3",
+  textVersion = paste(
+    "Partsch, M. V., & Goretzko, D. (2026).",
+    "A machine learning pipeline to classify the type and severity of",
+    "misspecifications in latent measurement models [Preprint]. PsyArXiv.",
+    "https://doi.org/10.31234/osf.io/84ftk_v3"
+  )
+)
