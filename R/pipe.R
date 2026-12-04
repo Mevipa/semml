@@ -215,7 +215,8 @@ print.semml <- function(x, ...) {
   name <- result_name(substitute(x), x, parent.frame())
 
   p <- x$prediction$misspec * 100
-  cat(sprintf("Your model is correctly specified with a probability of %.5f%%.\n", p[["correct"]]),
+  cat("RESULT:\n",
+      sprintf("Your model is correctly specified with a probability of %.5f%%.\n", p[["correct"]]),
       sprintf("Your model neglects one factor with a probability of %.5f%%.\n", p[["neglected_factor"]]),
       sprintf("Your model neglects one or more cross-loadings with a probability of %.5f%%.\n", p[["cross_loadings"]]),
       sprintf("Your model neglects one or more factor correlations with a probability of %.5f%%.\n", p[["factor_correlations"]]),

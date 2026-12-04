@@ -10,14 +10,14 @@ print_feedback <- function(prediction, name) {
     return(invisible())
   }
   if (is.null(name)) {
-    paragraphs <- c(paste("To run the commands below, first assign the output of pipe()",
-                          "to a name, e.g. `result <- pipe(...)`."),
-                    paragraphs)
     name <- "result"
+    hint <- paste("To run the commands below, first assign the output of pipe()",
+                  "to a name, e.g. `result <- pipe(...)`.")
+    cat("\nINFO:\n", wrap_paragraph(hint, name), "\n", sep = "")
   }
   wrapped <- vapply(paragraphs, wrap_paragraph, character(1), name = name,
                     USE.NAMES = FALSE)
-  cat("\n", paste(wrapped, collapse = "\n\n"), "\n", sep = "")
+  cat("\nRECOMMENDATION:\n", paste(wrapped, collapse = "\n\n"), "\n", sep = "")
 }
 
 # Which recommendations apply: those for the most likely type of
@@ -103,7 +103,7 @@ feedback_text <- function(case, n = NULL) {
       "The ML pipeline suggests that your model neglects few cross-loadings",
       paste0("(most probably ", n, ")."),
       "This points to a rather mild misspecification in your model (especially in",
-      "a relatively large model with",
+      "a rather large model with",
       if (one) "a small neglected cross-loading)." else "small neglected cross-loadings).",
       "As a next step, we therefore recommend cross-validating this result with",
       "another model fit evaluation method.", dddfi,
@@ -111,7 +111,7 @@ feedback_text <- function(case, n = NULL) {
       if (one) "cross-loading" else "cross-loadings",
       "by means of modification indices (Whittaker, 2012) using the function",
       "`lavaan::modindices({name}$fit, sort. = TRUE)`. If other methods corroborate",
-      "that the misspecification is mild, you might estimate",
+      "that the misspecification is rather mild, you might estimate",
       if (one) "this cross-loading" else "these few cross-loadings",
       "freely. Alternatively, if you deem", if (one) "it" else "them",
       "negligible, you may decide to accept your model without further adjustments."
@@ -135,7 +135,7 @@ feedback_text <- function(case, n = NULL) {
     cross_loadings_5_7 = c(paste(
       "The ML pipeline suggests that your model neglects several cross-loadings",
       paste0("(most probably ", n, ")."),
-      "This points to a relatively severe misspecification in your",
+      "This points to a rather severe misspecification in your",
       "model. As a next step, we therefore recommend cross-validating this result",
       "with another model fit evaluation method.", dddfi,
       "Additionally, you can localize and examine the size of the neglected",
@@ -155,15 +155,15 @@ feedback_text <- function(case, n = NULL) {
       "respective misspecification class using the function",
       "`lavaan::modindices({name}$fit, sort. = TRUE)`. If the modification indices",
       "corroborate that your model is misspecified by neglected factor",
-      "correlations, you can consider to freely estimate them (or to accept your",
-      "model without further adjustments, if you deem them negligible). However,",
+      "correlations, you might estimate them freely (or accept your model without",
+      "further adjustments, if you deem them negligible). However,",
       "if the orthogonality constraints have a strong theoretical foundation,",
       "simply lifting them is not advisable. The reason for the unexpected",
       "covariance between the factors might then be method variance from, for",
       "example, acquiescent or socially desirable responding."
     ), paste(
       "You can find more detailed guidance in how to account for different types",
-      "of method variance in Partsch & Goretzko (2026; sections \u201cSome Guidance in",
+      "of method variance in Partsch and Goretzko (2026; sections \u201cSome Guidance in",
       "how to Implement the Feedback of the ML Pipeline\u201d and \u201cIllustration\u201d)",
       "and in the vignette of the semml package."
     )),
@@ -180,7 +180,7 @@ feedback_text <- function(case, n = NULL) {
       if (one) "residual correlation" else "residual correlations",
       "by means of modification indices (Whittaker, 2012) using the function",
       "`lavaan::modindices({name}$fit, sort. = TRUE)`. If other methods corroborate",
-      "that the misspecification is comparably mild, you might estimate",
+      "that the misspecification is rather mild, you might estimate",
       if (one) "this residual correlation" else "these few residual correlations",
       "freely. Alternatively, if you deem", if (one) "it" else "them",
       "negligible, you may decide to accept your model without further",
@@ -191,7 +191,7 @@ feedback_text <- function(case, n = NULL) {
       "The ML pipeline suggests that your model neglects some residual correlations",
       paste0("(most probably ", n, ")."),
       "This points to a moderate misspecification in your model. As",
-      "a next step, we therefore recommend to cross-validate this result with",
+      "a next step, we therefore recommend cross-validating this result with",
       "another model fit evaluation method.", dddfi,
       "Additionally, you can localize and examine the size of the neglected",
       "residual correlations by means of modification indices (Whittaker, 2012)",
@@ -207,7 +207,7 @@ feedback_text <- function(case, n = NULL) {
     residual_correlations_7_10 = c(paste(
       "The ML pipeline suggests that your model neglects several residual",
       "correlations", paste0("(most probably ", n, ")."),
-      "This points to a comparably severe",
+      "This points to a rather severe",
       "misspecification in your model. As a next step, we therefore recommend",
       "cross-validating this result with another model fit evaluation method.",
       dddfi,

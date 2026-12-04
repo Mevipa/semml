@@ -94,6 +94,7 @@ Example 2 below).
 ``` r
 hs_result <- pipe(HolzingerSwineford1939, factors = hs_factors)
 hs_result
+#> RESULT:
 #> Your model is correctly specified with a probability of 0.01937%.
 #> Your model neglects one factor with a probability of 0.02798%.
 #> Your model neglects one or more cross-loadings with a probability of 0.87340%.
@@ -112,6 +113,7 @@ hs_result
 #> Your model neglects 9 residual correlations with a probability of 0.00091%.
 #> Your model neglects 10 residual correlations with a probability of 0.00042%.
 #> 
+#> RECOMMENDATION:
 #> The ML pipeline suggests that your model neglects few residual correlations
 #> (most probably 3). This points to a rather mild misspecification in your model
 #> (especially in a model with many items and small neglected residual
@@ -123,9 +125,9 @@ hs_result
 #> examine the size of the neglected residual correlations by means of
 #> modification indices (Whittaker, 2012) using the function
 #> lavaan::modindices(hs_result$fit, sort. = TRUE). If other methods corroborate
-#> that the misspecification is comparably mild, you might estimate these few
-#> residual correlations freely. Alternatively, if you deem them negligible, you
-#> may decide to accept your model without further adjustments.
+#> that the misspecification is rather mild, you might estimate these few residual
+#> correlations freely. Alternatively, if you deem them negligible, you may decide
+#> to accept your model without further adjustments.
 #> 
 #> Partsch and Goretzko (2026) includes a chapter on “Some Guidance in how to
 #> Implement the Feedback of the ML Pipeline” and an illustration thereof.
@@ -189,12 +191,14 @@ via_recode <- c("for4", "cap4", "gra4", "int3", "equ2", "kin1", "val2", "lea1", 
 ``` r
 via_default <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5)
 via_default
+#> RESULT:
 #> Your model is correctly specified with a probability of 0.00007%.
 #> Your model neglects one factor with a probability of 99.99455%.
 #> Your model neglects one or more cross-loadings with a probability of 0.00078%.
 #> Your model neglects one or more factor correlations with a probability of 0.00003%.
 #> Your model neglects one or more residual correlations with a probability of 0.00457%.
 #> 
+#> RECOMMENDATION:
 #> The ML pipeline suggests that your model neglects one factor. Thus, your model
 #> is probably severely misspecified. Likely, the resulting misfit is reflected in
 #> the fit index values. You can extract them with the function
@@ -248,6 +252,7 @@ ars_model <- "
 via_ars <- pipe(via_de, via_factors, items_to_recode = via_recode, max_value = 5,
                 cfa_model = ars_model)
 via_ars
+#> RESULT:
 #> Your model is correctly specified with a probability of 0.02492%.
 #> Your model neglects one factor with a probability of 0.32353%.
 #> Your model neglects one or more cross-loadings with a probability of 99.62836%.
@@ -263,20 +268,20 @@ via_ars
 #> Your model neglects 6 cross-loadings with a probability of 0.00131%.
 #> Your model neglects 7 cross-loadings with a probability of 0.00191%.
 #> 
+#> RECOMMENDATION:
 #> The ML pipeline suggests that your model neglects few cross-loadings (most
 #> probably 2). This points to a rather mild misspecification in your model
-#> (especially in a relatively large model with small neglected cross-loadings).
-#> As a next step, we therefore recommend cross-validating this result with
-#> another model fit evaluation method. The Direct Discrepancy Dynamic Fit Index
-#> (DDDFI) cutoffs by McNeish and Wolf (2024), that can be obtained from the R
-#> package dynamic (Wolf & McNeish, 2022), also provide feedback on the amount or
-#> severity of misfit in the model. Additionally, you can localize and examine the
-#> size of the neglected cross-loadings by means of modification indices
-#> (Whittaker, 2012) using the function
-#> lavaan::modindices(via_ars$fit, sort. = TRUE). If other methods corroborate
-#> that the misspecification is mild, you might estimate these few cross-loadings
-#> freely. Alternatively, if you deem them negligible, you may decide to accept
-#> your model without further adjustments.
+#> (especially in a rather large model with small neglected cross-loadings). As a
+#> next step, we therefore recommend cross-validating this result with another
+#> model fit evaluation method. The Direct Discrepancy Dynamic Fit Index (DDDFI)
+#> cutoffs by McNeish and Wolf (2024), that can be obtained from the R package
+#> dynamic (Wolf & McNeish, 2022), also provide feedback on the amount or severity
+#> of misfit in the model. Additionally, you can localize and examine the size of
+#> the neglected cross-loadings by means of modification indices (Whittaker, 2012)
+#> using the function lavaan::modindices(via_ars$fit, sort. = TRUE). If other
+#> methods corroborate that the misspecification is rather mild, you might
+#> estimate these few cross-loadings freely. Alternatively, if you deem them
+#> negligible, you may decide to accept your model without further adjustments.
 #> 
 #> Partsch and Goretzko (2026) includes a chapter on “Some Guidance in how to
 #> Implement the Feedback of the ML Pipeline” and an illustration thereof.

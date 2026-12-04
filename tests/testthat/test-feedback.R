@@ -110,6 +110,30 @@ test_that("the recommendations appear below the probabilities", {
   expect_gt(recommendations, probabilities)
 })
 
+test_that("headings introduce the probabilities and the recommendations", {
+  my_result <- fake_result("residual_correlations", nrc = counts(3, 10))
+  output <- capture.output(print(my_result))
+  expect_equal(output[[1]], "RESULT:")
+  expect_match(output[[2]], "^Your model is correctly specified")
+  heading <- which(output == "RECOMMENDATION:")
+  expect_length(heading, 1)
+  expect_equal(output[[heading - 1]], "")
+  expect_match(output[[heading + 1]], "^The ML pipeline suggests")
+  expect_false("INFO:" %in% output)
+})
+
+test_that("the hint for an unassigned result has its own heading", {
+  output <- capture.output(print(fake_result("neglected_factor")))
+  expect_equal(output[[1]], "RESULT:")
+  info <- which(output == "INFO:")
+  heading <- which(output == "RECOMMENDATION:")
+  expect_length(info, 1)
+  expect_length(heading, 1)
+  expect_lt(info, heading)
+  expect_match(output[[info + 1]], "^To run the commands below")
+  expect_match(output[[heading + 1]], "^The ML pipeline suggests")
+})
+
 test_that("the commands use the name the result was assigned to", {
   my_result <- fake_result("correct")
   output <- squish(capture.output(print(my_result)))

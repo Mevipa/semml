@@ -50,6 +50,7 @@ result <- pipe(
   factors = list(c("x1", "x2", "x3"), c("x4", "x5", "x6"), c("x7", "x8", "x9"))
 )
 result
+#> RESULT:
 #> Your model is correctly specified with a probability of 0.01937%.
 #> Your model neglects one factor with a probability of 0.02798%.
 #> Your model neglects one or more cross-loadings with a probability of 0.87340%.
@@ -68,6 +69,7 @@ result
 #> Your model neglects 9 residual correlations with a probability of 0.00091%.
 #> Your model neglects 10 residual correlations with a probability of 0.00042%.
 #> 
+#> RECOMMENDATION:
 #> The ML pipeline suggests that your model neglects few residual correlations
 #> (most probably 3). This points to a rather mild misspecification in your model
 #> (especially in a model with many items and small neglected residual
@@ -79,7 +81,7 @@ result
 #> examine the size of the neglected residual correlations by means of
 #> modification indices (Whittaker, 2012) using the function
 #> lavaan::modindices(result$fit, sort. = TRUE). If other methods corroborate that
-#> the misspecification is comparably mild, you might estimate these few residual
+#> the misspecification is rather mild, you might estimate these few residual
 #> correlations freely. Alternatively, if you deem them negligible, you may decide
 #> to accept your model without further adjustments.
 #> 
