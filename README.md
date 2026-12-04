@@ -1,4 +1,4 @@
-# semml
+<h1><code>semml</code> package <img align="right" src="man/figures/semml_2.2.png" width="110"></h1>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/Mevipa/semml/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Mevipa/semml/actions/workflows/R-CMD-check.yaml)

@@ -104,6 +104,7 @@ predictions. semml guards against this in three ways:
 | `dev/json_fallback_check.R` | Checks that the predictions can be computed from the JSON model files in plain R, without xgboost (a fallback if xgboost ever stops reading them); not part of the built package. |
 | `R/build_cfa_model.R`, `R/prepare_data.R`, `R/ekc.R` | The helpers of the original `FUN_*.R` scripts (`prepare_data.R` was `FUN_rename_and_recode.R`). |
 | `man/` | Help pages (`?pipe`). **Generated** by roxygen from the `#'` comments above each function. |
+| `man/figures/` | The logo shown in the README, on GitHub and CRAN. Not generated. |
 | `tests/testthat/` | Automatic tests. |
 | `.Rbuildignore` | Files in this folder that are *not* part of the package (model files, renv.lock, data-raw). |
 | `LICENSE.md` | The full GPL-3 license text, shown on GitHub. |
