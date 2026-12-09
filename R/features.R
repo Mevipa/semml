@@ -88,8 +88,15 @@ compute_features <- function(data, fit, labels) {
       f[[paste0("pl7.", suffix)]] <- mean(abs(l) >= 0.7, na.rm = TRUE)
     }
 
+    fc_max_candidates <- c(nth_largest(mod$mi[mod$lhs == factor_name & mod$op == "~~" & is_fac(mod$rhs) &  mod$lhs != mod$rhs], 1),
+                           nth_largest(mod$mi[mod$rhs == factor_name & mod$op == "~~" & is_fac(mod$lhs) &  mod$lhs != mod$rhs], 1))
+    if (all(is.na(fc_max_candidates)))
+      fc_max <- NA
+    else
+      fc_max <- fc_max_candidates[which.max(abs(fc_max_candidates))]
+
     f[[paste0("mi.fc.max.", suffix)]] <-
-      nth_largest(mod$mi[mod$lhs == factor_name & mod$op == "~~" & is_fac(mod$rhs)], 1)
+      fc_max
     f[[paste0("mi.load.max.", suffix)]] <-
       nth_largest(mod$mi[mod$lhs == factor_name & mod$op == "=~"], 1)
   }
