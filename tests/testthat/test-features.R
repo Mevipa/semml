@@ -13,8 +13,12 @@ test_that("features match the reference values", {
     features <- run_reference_example(examples[[name]])$features
     # as in the self-check, the tolerance allows for small differences in where
     # lavaan's optimizer stops (about 1e-5 for the VIA examples with lavaan 0.7)
-    expect_equal(features, semml_reference$examples[[name]]$features, tolerance = 1e-4,
-                 label = paste("features of the", name, "example"))
+    expect_equal(
+      features,
+      semml_reference$examples[[name]]$features,
+      tolerance = 1e-4,
+      label = paste("features of the", name, "example")
+    )
   }
 })
 
@@ -33,9 +37,9 @@ test_that("features do not depend on the item names", {
   hs_labelled <- stats::setNames(hs, labels[names(hs)])
 
   features <- compute_features(hs, lavaan::cfa(model, hs, missing = "ML"), labels)
-  labelled_features <- compute_features(
-    hs_labelled, lavaan::cfa(labelled_model, hs_labelled, missing = "ML"), labels
-  )
+  labelled_features <- compute_features(hs_labelled,
+                                        lavaan::cfa(labelled_model, hs_labelled, missing = "ML"),
+                                        labels)
   expect_identical(features, labelled_features)
 })
 
@@ -43,7 +47,10 @@ test_that("features do not depend on the names of other latent variables", {
   # a method factor whose name contains "i" or "fac" must not be counted as an
   # item or as a substantive factor
   example <- reference_examples()$via_acquiescence
-  data <- prepare_data(example$data, example$factors, example$items_to_recode, example$max_value)
+  data <- prepare_data(example$data,
+                       example$factors,
+                       example$items_to_recode,
+                       example$max_value)
   features_for <- function(name) {
     model <- gsub("acqui", name, example$cfa_model, fixed = TRUE)
     fit <- suppressWarnings(lavaan::cfa(lavaan_syntax(model), data, missing = "ML"))
@@ -52,4 +59,18 @@ test_that("features do not depend on the names of other latent variables", {
   ars <- features_for("ARS")
   expect_equal(features_for("acqui"), ars)
   expect_equal(features_for("methfac"), ars)
+})
+
+test_that("features fc.max for factors are symmetric for both factors involved and zero for uninvolved", {
+
+
+  model <- paste0(semml::build_cfa_model(hs_factors), "\nfac1 ~~ 0*fac2\n")
+
+  fit <- lavaan::cfa(model, hs, missing = "ML")
+  features <- semml:::compute_features(hs,
+                                       fit, semml:::item_labels(hs_factors))
+
+
+  expect_equal(unname(features[["mi.fc.max.f2"]]), unname(features[["mi.fc.max.f1"]]))
+  expect_equal(unname(features[["mi.fc.max.f3"]]),0)
 })
